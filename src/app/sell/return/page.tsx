@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { refreshSeller } from "@/lib/sellers";
+import { MIN_CHARGE_CENTS } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export const metadata: Metadata = { title: "Stripe setup" };
@@ -73,7 +74,8 @@ async function Status({ searchParams }: { searchParams: PageProps<"/sell/return"
     .from("listings")
     .select("id", { count: "exact", head: true })
     .eq("seller_email", seller.email)
-    .is("sold_at", null);
+    .is("sold_at", null)
+    .gte("price", MIN_CHARGE_CENTS / 100); // free items have no Buy Now button
 
   return (
     <>
