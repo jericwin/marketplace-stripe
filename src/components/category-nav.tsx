@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Plus, Store } from "lucide-react";
+import { CreditCard, Plus, Store } from "lucide-react";
 import { Suspense, useEffect, useRef } from "react";
 import { CATEGORIES } from "@/lib/categories";
 import { SearchBox, SearchBoxFallback } from "./search-box";
@@ -59,6 +59,16 @@ export function Sidebar() {
         >
           <Plus className="size-5" strokeWidth={2.5} aria-hidden="true" />
           Create new listing
+        </Link>
+
+        <Link
+          href="/sell"
+          className="group mb-2 flex items-center gap-3 rounded-lg px-2 py-2 font-semibold hover:bg-hover"
+        >
+          <span className="grid size-9 place-items-center rounded-full bg-chip text-ink">
+            <CreditCard className="size-5" aria-hidden="true" />
+          </span>
+          Get paid with Stripe
         </Link>
 
         <div className="mx-2 border-t border-hairline" />

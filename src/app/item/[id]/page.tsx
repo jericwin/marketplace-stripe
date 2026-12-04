@@ -4,12 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { CircleCheck, MapPin, Tag, X } from "lucide-react";
+import { BadgeCheck, CircleCheck, CreditCard, MapPin, Tag, X } from "lucide-react";
+import { BuyButton } from "@/components/buy-button";
 import { CopyLink } from "@/components/copy-link";
 import { MessageSeller } from "@/components/message-seller";
 import { findCategory } from "@/lib/categories";
 import { formatListedAgo, formatPrice } from "@/lib/format";
 import { getListing, type Listing } from "@/lib/listings";
+import { getSaleState, type SaleState } from "@/lib/sales";
 
 export async function generateMetadata({ params }: PageProps<"/item/[id]">): Promise<Metadata> {
   const listing = await getListing((await params).id);
@@ -42,11 +44,11 @@ async function Item({ params, searchParams }: PageProps<"/item/[id]">) {
   if (!listing) notFound();
 
   const category = findCategory(listing.category);
-  const ago = await listedAgo(listing.created_at);
+  const [ago, sale] = await Promise.all([listedAgo(listing.created_at), getSaleState(listing)]);
 
   return (
     <main className="flex flex-1 flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-none lg:flex-row">
-      <PhotoStage listing={listing} />
+      <PhotoStage listing={listing} sold={sale.kind === "sold"} />
 
       <div className="w-full shrink-0 overflow-y-auto bg-surface lg:w-[380px] lg:shadow-[-1px_0_0_var(--color-hairline)]">
         <div className="space-y-4 p-4">
@@ -59,16 +61,36 @@ async function Item({ params, searchParams }: PageProps<"/item/[id]">) {
               <p className="mt-1 text-[13px]">
                 Messages from buyers are saved here and emailed to {listing.seller_email}.
               </p>
+              {sale.kind === "seller-not-connected" && (
+                <Link
+                  href={`/sell?email=${encodeURIComponent(listing.seller_email)}`}
+                  className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-semibold underline"
+                >
+                  <CreditCard className="size-4" aria-hidden="true" />
+                  Connect with Stripe so buyers can pay online
+                </Link>
+              )}
             </div>
           )}
 
           <div>
             <h1 className="text-[24px] leading-tight font-bold break-words">{listing.title}</h1>
-            <p className="mt-1 text-[20px] font-semibold">{formatPrice(listing.price)}</p>
+            <p className="mt-1 flex items-center gap-2 text-[20px] font-semibold">
+              <span className={sale.kind === "sold" ? "text-muted line-through decoration-2" : ""}>
+                {formatPrice(listing.price)}
+              </span>
+              {sale.kind === "sold" && (
+                <span className="rounded-md bg-ink px-2 py-0.5 text-[13px] font-bold tracking-wide text-white uppercase">
+                  Sold
+                </span>
+              )}
+            </p>
             <p className="mt-1 text-[13px] text-muted">
               Listed {ago} in {listing.location}
             </p>
           </div>
+
+          <Purchase sale={sale} listingId={listing.id} />
 
           <div className="flex gap-2">
             <CopyLink />
@@ -121,7 +143,32 @@ async function Item({ params, searchParams }: PageProps<"/item/[id]">) {
   );
 }
 
-function PhotoStage({ listing }: { listing: Listing }) {
+function Purchase({ sale, listingId }: { sale: SaleState; listingId: string }) {
+  switch (sale.kind) {
+    case "buyable":
+      return <BuyButton listingId={listingId} />;
+    case "sold":
+      return (
+        <p className="rounded-lg bg-chip px-3 py-2.5 text-[15px]">
+          <span className="font-semibold">This item has been sold.</span>{" "}
+          <Link href="/" className="text-accent hover:underline">
+            Browse similar items
+          </Link>
+        </p>
+      );
+    case "too-cheap":
+      return null; // free items: message the seller
+    case "seller-not-connected":
+      return (
+        <p className="flex items-start gap-2 rounded-lg bg-chip px-3 py-2.5 text-[13px] text-muted">
+          <BadgeCheck className="mt-px size-4 shrink-0" aria-hidden="true" />
+          This seller hasn&apos;t set up online payments yet. Send them a message to arrange the sale.
+        </p>
+      );
+  }
+}
+
+function PhotoStage({ listing, sold }: { listing: Listing; sold: boolean }) {
   return (
     <div className="relative aspect-square max-h-[75vh] w-full shrink-0 overflow-hidden bg-black lg:aspect-auto lg:h-full lg:max-h-none lg:flex-1">
       {/* The same photo, blurred, fills the letterbox around a portrait or landscape picture. */}
@@ -141,6 +188,11 @@ function PhotoStage({ listing }: { listing: Listing }) {
         sizes="(min-width: 1024px) calc(100vw - 380px), 100vw"
         className="object-contain"
       />
+      {sold && (
+        <span className="absolute top-3 right-3 rounded-md bg-white px-2.5 py-1 text-[15px] font-bold tracking-wide text-ink uppercase shadow-raised">
+          Sold
+        </span>
+      )}
       <Link
         href="/"
         className="absolute top-3 left-3 grid size-10 place-items-center rounded-full bg-black/50 text-white backdrop-blur hover:bg-black/70"

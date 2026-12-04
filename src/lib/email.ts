@@ -72,3 +72,40 @@ export async function notifySeller(options: {
     return false;
   }
 }
+
+/** Tells the seller their item sold and was paid for through Stripe. */
+export async function notifySale(options: { listing: Listing; amount: number; buyerEmail: string | null }): Promise<boolean> {
+  if (!transport) return false;
+
+  const { listing, amount, buyerEmail } = options;
+  const total = formatPrice(amount / 100);
+  const buyer = buyerEmail ? ` Reply to this email to arrange pickup with the buyer (${buyerEmail}).` : "";
+
+  const text = [
+    `Good news: "${listing.title}" sold for ${total}.`,
+    "",
+    `The payment went to your Stripe account, minus the marketplace's 10% fee. The listing is now marked Sold.${buyer}`,
+  ].join("\n");
+
+  const html = `
+<div style="font-family:system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#050505;max-width:520px">
+  <p style="margin:0 0 12px;font-size:17px"><strong>${escapeHtml(listing.title)}</strong> sold for <strong>${escapeHtml(total)}</strong>.</p>
+  <p style="margin:0 0 12px">The payment went to your Stripe account, minus the marketplace's 10% fee. The listing is now marked Sold.</p>
+  ${buyerEmail ? `<p style="margin:0">Reply to this email to arrange pickup with the buyer (<a href="mailto:${escapeHtml(buyerEmail)}" style="color:#0866ff">${escapeHtml(buyerEmail)}</a>).</p>` : ""}
+</div>`;
+
+  try {
+    await transport.sendMail({
+      from: { name: "Marketplace", address: user! },
+      to: listing.seller_email,
+      ...(buyerEmail ? { replyTo: buyerEmail } : {}),
+      subject: `Sold: "${listing.title}"`,
+      text,
+      html,
+    });
+    return true;
+  } catch (error) {
+    console.error("Sale notification failed:", error);
+    return false;
+  }
+}

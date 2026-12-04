@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Store } from "lucide-react";
+import { CreditCard, Plus, Store } from "lucide-react";
 
 export function SiteHeader() {
   return (
@@ -12,6 +12,15 @@ export function SiteHeader() {
           <span className="text-[20px] font-bold tracking-[-0.01em]">Marketplace</span>
         </Link>
 
+        <div className="flex items-center gap-2">
+        <Link
+          href="/sell"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[15px] font-semibold text-ink transition-colors hover:bg-hover lg:hidden"
+          aria-label="Get paid with Stripe"
+        >
+          <CreditCard className="size-5" aria-hidden="true" />
+          <span className="hidden sm:inline">Get paid</span>
+        </Link>
         <Link
           href="/create"
           className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent-wash px-3 text-[15px] font-semibold text-accent transition-colors hover:bg-[#dbeafe]"
@@ -20,6 +29,7 @@ export function SiteHeader() {
           <span className="hidden sm:inline">Create new listing</span>
           <span className="sm:hidden">Sell</span>
         </Link>
+        </div>
       </div>
     </header>
   );

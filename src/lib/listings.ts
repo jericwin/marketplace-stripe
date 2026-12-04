@@ -13,6 +13,8 @@ export type Listing = {
   image_url: string;
   location: string;
   created_at: string;
+  /** Present on search results; the listing page reads it fresh instead. */
+  sold_at?: string | null;
 };
 
 export type SearchResult = { ok: true; listings: Listing[] } | { ok: false; message: string };
