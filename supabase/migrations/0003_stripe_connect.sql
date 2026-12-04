@@ -65,6 +65,9 @@ create table public.orders (
   currency             text not null,
   -- "refunded" when two buyers paid for the same item; the second is refunded automatically.
   status               text not null check (status in ('paid', 'refunded')),
+  -- Which path recorded it first: Stripe's webhook, or the buyer's return from Checkout
+  -- (the success page re-checks the payment with Stripe's API, so both are trustworthy).
+  confirmed_via        text not null default 'webhook' check (confirmed_via in ('webhook', 'checkout_return')),
   created_at           timestamptz not null default now()
 );
 

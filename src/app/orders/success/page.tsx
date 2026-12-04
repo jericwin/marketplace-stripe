@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CircleCheck, Clock, LoaderCircle, Receipt } from "lucide-react";
 import { WaitForOrder } from "@/components/wait-for-order";
+import { fulfillCheckout } from "@/lib/fulfill";
 import { formatPrice } from "@/lib/format";
 import { getListing } from "@/lib/listings";
 import { findSellerByEmail } from "@/lib/sellers";
@@ -46,6 +47,10 @@ async function Confirmation({ searchParams }: { searchParams: PageProps<"/orders
     .checkout.sessions.retrieve(session_id, {}, { stripeAccount: seller.stripe_account_id })
     .catch(() => null);
   if (!session || session.metadata?.listing_id !== listing.id) notFound();
+
+  // Normally Stripe's webhook has recorded the order by now. If it hasn't, record it
+  // here from the session we just fetched from Stripe; it's idempotent either way.
+  if (session.payment_status === "paid") await fulfillCheckout(session, seller.stripe_account_id, "checkout_return");
 
   const { data: order } = await getSupabaseAdmin()
     .from("orders")
@@ -100,7 +105,7 @@ async function Confirmation({ searchParams }: { searchParams: PageProps<"/orders
             <Receipt className="size-4 shrink-0 text-success" aria-hidden="true" />
             <span>
               Order <span className="font-mono font-semibold">#{order.id.slice(0, 8).toUpperCase()}</span>{" "}
-              {order.status === "refunded" ? "refunded" : "confirmed by Stripe · listing marked Sold"}
+              {order.status === "refunded" ? "refunded" : "saved · listing marked Sold"}
             </span>
           </p>
         ) : (
