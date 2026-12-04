@@ -18,7 +18,7 @@ export type ConnectResult = { ok: false; error: string } | { ok: true; status: "
  * "Connect with Stripe". Sellers are identified by the email on their listings.
  * New emails get a Stripe account and go straight into onboarding; unfinished ones
  * pick up where they left off. A finished account is never handed a new link here,
- * since its owner manages it by signing in to Stripe directly.
+ * since its owner manages it by signing in to Stripe Express directly.
  */
 export async function connectSeller(input: { email: string }): Promise<ConnectResult> {
   const parsed = email.safeParse(input.email);
@@ -53,7 +53,7 @@ async function createSeller(address: string): Promise<Seller> {
   const account = await getStripe().v2.core.accounts.create({
     contact_email: address,
     display_name: address.split("@")[0].slice(0, 100),
-    dashboard: "full", // sellers manage payouts in their own Stripe Dashboard
+    dashboard: "express", // Stripe Express: hosted onboarding plus a light payouts dashboard, no full Stripe login
     identity: { country: "us" },
     configuration: { merchant: { capabilities: { card_payments: { requested: true } } } },
     defaults: {

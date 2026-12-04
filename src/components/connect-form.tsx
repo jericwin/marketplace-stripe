@@ -54,9 +54,9 @@ export function ConnectForm() {
           {connected} is already connected
         </p>
         <p className="mt-1 text-[13px]">
-          Your listings with this email show a Buy Now button. To see payments or change your bank account, sign in at{" "}
-          <a href="https://dashboard.stripe.com" className="font-semibold underline" target="_blank" rel="noreferrer">
-            dashboard.stripe.com
+          Your listings with this email show a Buy Now button. To see payments or change your bank account, sign in to Stripe Express at{" "}
+          <a href="https://connect.stripe.com/express_login" className="font-semibold underline" target="_blank" rel="noreferrer">
+            connect.stripe.com/express_login
           </a>
           .
         </p>

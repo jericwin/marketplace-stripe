@@ -6,14 +6,14 @@ Built with **Next.js 16** (App Router, React 19, Cache Components), **Supabase**
 
 ## Payments (Stripe Connect)
 
-- **Connect with Stripe** (`/sell`): a seller enters the email they list with. The app creates a Stripe connected account (Accounts v2, Stripe-hosted onboarding, full Stripe Dashboard) and saves its ID in Supabase against that email. Returning to the app re-checks the account with Stripe.
+- **Connect with Stripe** (`/sell`): a seller enters the email they list with. The app creates a Stripe connected account (Accounts v2, Stripe-hosted onboarding, Stripe Express dashboard for payouts) and saves its ID in Supabase against that email. Returning to the app re-checks the account with Stripe.
 - **Buy Now** appears on a listing only when the seller's account can take card payments (`card_payments` capability is `active`), the item isn't sold, and the price is at least Stripe's $0.50 minimum. Everything else is arranged by message.
 - **Checkout** is a *direct charge*: the Checkout Session is created on the seller's connected account with `application_fee_amount` = 10%, so the seller is paid the price minus the fee.
 - **Webhook** (`/api/stripe/webhook`, a Connect endpoint): on `checkout.session.completed` it verifies the signature, records the order in `orders` (one row per Checkout, so retries are harmless) and marks the listing Sold. If two buyers paid for the same item, the second is refunded automatically, fee included. `account.updated` refreshes a seller's status. Events for accounts or listings this app doesn't know are acknowledged and ignored, because the Stripe sandbox is shared.
 - **Success page** (`/orders/success`) confirms the payment with Stripe, shows the fee split, and updates by itself as soon as the webhook has saved the order.
 - The seller also gets a "Sold" email with the buyer's address as Reply-To.
 
-Security: `sellers` and `orders` can't be read or written with the public key at all. Only the server, using the Supabase secret key, can save a seller's Stripe account, record an order or mark a listing sold. A seller who has finished onboarding is never sent a new onboarding link by the app; they manage payouts by signing in to Stripe. All keys live in environment variables (`.env.local` is git-ignored; see `.env.example`).
+Security: `sellers` and `orders` can't be read or written with the public key at all. Only the server, using the Supabase secret key, can save a seller's Stripe account, record an order or mark a listing sold. A seller who has finished onboarding is never sent a new onboarding link by the app; they manage payouts by signing in to Stripe Express. All keys live in environment variables (`.env.local` is git-ignored; see `.env.example`).
 
 ## Features
 
